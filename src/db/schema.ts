@@ -26,21 +26,8 @@ export const chats = pgTable("chats", {
   userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull().default("New Chat"),
   model: text("model").notNull().default("coding-router-preview"),
-  mode: text("mode").notNull().default("chat"), // "chat" or "agent"
-  theme: text("theme").notNull().default("dark"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-export const attachments = pgTable("attachments", {
-  id: serial("id").primaryKey(),
-  messageId: integer("message_id").references(() => messages.id, { onDelete: "cascade" }),
-  chatId: integer("chat_id").references(() => chats.id, { onDelete: "cascade" }),
-  fileName: text("file_name").notNull(),
-  fileType: text("file_type").notNull(),
-  fileSize: integer("file_size").notNull(),
-  url: text("url").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export type MessageRole = "user" | "assistant" | "system";

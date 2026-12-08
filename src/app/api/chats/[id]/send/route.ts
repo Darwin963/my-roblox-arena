@@ -56,18 +56,6 @@ export async function POST(
     content: m.content,
   }));
 
-  // Enhanced System Instruction for direct studio authority
-  if (apiMessages[0].role === "system") {
-    apiMessages[0].content += `\n\nCRITICAL: You have DIRECT AUTHORITY over the user's Roblox Studio. 
-Whenever code is needed:
-1. Always output Luau code in blocks.
-2. ALWAYS include the <!-- STUDIO_SCRIPT ... --> directive.
-3. If the user asks to "build" or "make" a system, generate all necessary scripts.
-4. You can update existing scripts by using the same name.
-5. Be concise but extremely effective. 
-6. Use the latest Luau features.`;
-  }
-
   // Stream response from Arena
   try {
     const arenaStream = await streamChat(user.arenaApiKey, chat.model, apiMessages);
