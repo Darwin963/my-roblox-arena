@@ -86,10 +86,12 @@ export function App() {
 
   if (loading) {
     return (
-      <div className="flex h-full w-full items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <ArenaLogo className="h-8 opacity-40" />
-          <p className="text-sm text-neutral-500">Loading...</p>
+      <div className="flex h-full w-full items-center justify-center bg-[#0a0a0a]">
+        <div className="flex flex-col items-center gap-4">
+          <ArenaLogo className="h-10 text-white animate-pulse" />
+          <div className="h-1 w-24 overflow-hidden rounded-full bg-[#171717]">
+             <div className="h-full w-1/2 bg-blue-500 animate-[loading_1s_infinite_linear]" />
+          </div>
         </div>
       </div>
     );
@@ -100,7 +102,7 @@ export function App() {
   }
 
   return (
-    <div className="flex h-full w-full">
+    <div className="flex h-full w-full bg-[#0a0a0a] text-white overflow-hidden">
       <Sidebar
         user={user}
         chats={chatList}
@@ -112,7 +114,7 @@ export function App() {
         onDeleteChat={handleDeleteChat}
         onLogout={handleLogout}
       />
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="flex min-w-0 flex-1 flex-col relative">
         {activeChatId ? (
           <ChatView
             key={activeChatId}
@@ -144,34 +146,88 @@ function WelcomeScreen({
   sidebarOpen: boolean;
 }) {
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex h-[52px] items-center justify-between border-b border-[#262626] px-4">
-        {!sidebarOpen && (
-          <button onClick={onToggleSidebar} className="rounded-md p-1.5 text-neutral-400 transition hover:bg-[#262626] hover:text-white">
-            <SidebarIcon />
-          </button>
-        )}
-        <div />
-        <div />
+    <div className="flex h-full flex-col bg-[#0a0a0a]">
+      <header className="flex h-14 items-center justify-between border-b border-[#262626] px-4">
+        <div className="flex items-center gap-4">
+          {!sidebarOpen && (
+            <button onClick={onToggleSidebar} className="rounded-lg p-2 text-neutral-500 hover:bg-[#262626] hover:text-white transition">
+              <SidebarIcon />
+            </button>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+           <span className="text-[11px] font-bold text-neutral-600 uppercase tracking-widest">Roblox Studio Bridge</span>
+        </div>
       </header>
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-4">
-        <ArenaLogo className="h-10 text-white" />
-        <h1 className="text-center text-3xl font-bold tracking-tight">
-          Arena <span className="text-neutral-500">×</span> Roblox Studio
-        </h1>
-        <p className="max-w-md text-center text-sm text-neutral-400">
-          Chat with any AI model through Arena and deploy Luau scripts
-          directly into Roblox Studio. Start a new chat to begin.
-        </p>
-        <button
-          onClick={onNewChat}
-          className="mt-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-neutral-200"
-        >
-          New Chat
-        </button>
+
+      <div className="flex flex-1 flex-col items-center justify-center px-6">
+        <div className="relative w-full max-w-2xl overflow-hidden rounded-[2.5rem] border border-[#262626] bg-[#111] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)]">
+          {/* Banner Area */}
+          <div className="aspect-[21/9] w-full bg-[#050505] p-1.5">
+             <div className="h-full w-full overflow-hidden rounded-[2rem] border border-white/5 relative bg-[#0a0a0a]">
+                {/* Background Pattern */}
+                <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(#333 1px, transparent 0)', backgroundSize: '24px 24px' }} />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#111] via-transparent to-transparent z-10" />
+                
+                {/* Provided Banner Elements */}
+                <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
+                   <div className="flex items-center gap-10 scale-110">
+                      <div className="flex flex-col items-center gap-2">
+                         <ArenaLogo className="h-10 text-white" />
+                         <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.4em]">Intelligence</span>
+                      </div>
+                      <span className="text-6xl font-thin text-blue-500/40">/</span>
+                      <div className="flex flex-col items-center gap-2">
+                         <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor" className="text-white">
+                           <path d="M18.8 19.1l-13.9-3.2L8.1 2l13.9 3.2-3.2 13.9zM15 8.7l-4.2-1-1 4.2 4.2 1 1-4.2z" />
+                         </svg>
+                         <span className="text-[8px] font-black text-white/40 uppercase tracking-[0.4em]">Development</span>
+                      </div>
+                   </div>
+                </div>
+             </div>
+          </div>
+
+          <div className="p-12 pt-8 text-center">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/5 px-3 py-1 mb-6">
+               <span className="h-1.5 w-1.5 rounded-full bg-blue-500 animate-pulse" />
+               <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider">Agent v1.0 Ready</span>
+            </div>
+            
+            <h1 className="text-4xl font-black tracking-tight text-white mb-4">
+              Code the future of <span className="text-blue-500 italic">Roblox</span>
+            </h1>
+            <p className="mx-auto max-w-sm text-sm leading-relaxed text-neutral-500">
+              The first professional AI agent built for Roblox Studio. High-fidelity Luau generation, direct workspace authority, and zero-latency deployment.
+            </p>
+            
+            <div className="mt-10 flex flex-col items-center gap-5">
+              <button
+                onClick={onNewChat}
+                className="group relative flex items-center gap-4 rounded-2xl bg-white px-10 py-4 text-base font-black text-black transition-all hover:scale-[1.02] hover:bg-neutral-200 active:scale-95 shadow-[0_0_20px_rgba(255,255,255,0.1)]"
+              >
+                <span>Initialize Project</span>
+                <svg className="transition-transform group-hover:translate-x-1" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </button>
+              
+              <div className="flex items-center gap-8 mt-4 opacity-40 grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-500">
+                <span className="flex items-center gap-2 text-[10px] font-black text-neutral-400 uppercase tracking-widest">GPT-4o</span>
+                <span className="flex items-center gap-2 text-[10px] font-black text-neutral-400 uppercase tracking-widest">Claude 3.5</span>
+                <span className="flex items-center gap-2 text-[10px] font-black text-neutral-400 uppercase tracking-widest">Gemini 1.5</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <footer className="pb-4 text-center text-[11px] text-neutral-600">
-        Made with love & dedication by <span className="font-semibold text-neutral-400">Z3tr</span> (Zaatar)
+      
+      <footer className="flex flex-col items-center pb-10 pt-4">
+        <div className="h-px w-16 bg-gradient-to-r from-transparent via-[#262626] to-transparent mb-6" />
+        <p className="text-[10px] font-black text-neutral-700 uppercase tracking-[0.3em] mb-2">
+          Arena Intelligence Systems
+        </p>
+        <p className="text-[11px] text-neutral-500 font-medium">
+          Handcrafted with precision by <span className="text-neutral-300 font-bold">Z3tr</span>
+        </p>
       </footer>
     </div>
   );
@@ -191,7 +247,7 @@ export function ArenaLogo({ className = "" }: { className?: string }) {
 
 export function SidebarIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <path d="M9 3v18" />
     </svg>
