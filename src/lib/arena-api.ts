@@ -43,10 +43,12 @@ export async function completeChat(
     temperature?: number;
     maxTokens?: number;
     json?: boolean;
+    signal?: AbortSignal;
   } = {},
 ): Promise<string> {
-  const res = await fetch(`${ARENA_BASE}/chat/completions`, {
+  const request = (json: boolean) => fetch(`${ARENA_BASE}/chat/completions`, {
     method: "POST",
+    signal: opts.signal,
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
@@ -56,19 +58,21 @@ export async function completeChat(
       messages,
       temperature: opts.temperature ?? 0.25,
       max_tokens: opts.maxTokens ?? 2200,
-      ...(opts.json ? { response_format: { type: "json_object" } } : {}),
+      ...(json ? { response_format: { type: "json_object" } } : {}),
     }),
   });
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Arena API error ${res.status}: ${text}`);
+  let res = await request(!!opts.json);
+  if (opts.json && [400, 422].includes(res.status)) {
+    const reason = await res.text().catch(() => "");
+    if (/response_format|json_object|json mode/i.test(reason)) res = await request(false);
   }
+  if (!res.ok) throw new Error(`Arena API error ${res.status}`);
 
   const data = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
+    choices?: Array<{ finish_reason?: string; message?: { content?: string } }>;
   };
 
+  if (data.choices?.[0]?.finish_reason === "length") throw new Error("Incomplete answer");
   const text = data.choices?.[0]?.message?.content?.trim();
   if (!text) {
     throw new Error("Arena API returned an empty response");
