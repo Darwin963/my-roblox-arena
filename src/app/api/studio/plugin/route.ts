@@ -24,6 +24,8 @@ export async function GET(req: Request) {
 
   return new Response(source, {
     headers: {
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
       "Content-Type": "text/plain; charset=utf-8",
       "Content-Disposition": 'attachment; filename="arena-bridge.lua"',
     },
