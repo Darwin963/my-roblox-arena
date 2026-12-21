@@ -1,5 +1,5 @@
 --[[
-  Arena x Roblox Studio Agent Plugin v3.1
+  Arena x Roblox Studio Agent Plugin v3.1.1
   Side chat assistant inside Roblox Studio.
 
   Install:
@@ -95,7 +95,7 @@ local sub = make("TextLabel", {
   Position = UDim2.new(0, 16, 0, 30),
   Size = UDim2.new(0, 218, 0, 16),
   BackgroundTransparency = 1,
-  Text = "Z3tr    •    Studio assistant    /    3.1",
+  Text = "Z3tr    •    Studio assistant    /    3.1.1",
   TextColor3 = Color3.fromRGB(140,196,208),
   Font = Enum.Font.Gotham,
   TextSize = 11,
@@ -370,6 +370,15 @@ local function setOnline(isOnline)
   statusText.Text = isOnline and "Online" or "Offline"
 end
 
+local function rejected(message)
+  setOnline(false)
+  settings(true)
+  footer.TextSize = 11
+  footer.TextColor3 = Color3.fromRGB(255,174,138)
+  footer.Text = message
+  return false
+end
+
 local function request(path, body)
   local payload = {
     Url = SERVER_URL .. path,
@@ -385,13 +394,24 @@ local function request(path, body)
   end)
   if not ok then return false, nil, tostring(result) end
   if not result.Success then
-    return false,nil,result.StatusCode == 401 and "Check your Bridge key" or "HTTP " .. tostring(result.StatusCode)
+    if result.StatusCode == 401 then
+      API_KEY = ""
+      apiKeyBox.PlaceholderText = "Paste a fresh brk_ key from the site"
+      local reason = (result.Body or ""):find("Vercel",1,true) and "401 • Use your public production URL" or "401 • Copy Bridge API Key from Studio settings on your site"
+      rejected(reason)
+      return false,nil,reason
+    end
+    return false,nil,"HTTP " .. tostring(result.StatusCode)
   end
   local decoded, data = pcall(function()
     return HttpService:JSONDecode(result.Body)
   end)
   if not decoded then return false, nil, "Invalid JSON response" end
   if type(data) ~= "table" or data.ok ~= true then return false,nil,"Unexpected server response" end
+  saveSettings()
+  apiKeyBox.PlaceholderText = "Saved • enter a new key to replace"
+  footer.TextColor3 = Color3.fromRGB(145,162,186)
+  footer.Text = "Z3tr    •    " .. count .. " / 10,000"
   return true, data, nil
 end
 
@@ -524,22 +544,21 @@ end
 local function syncSettings()
   local url = serverBox.Text:gsub("%s+", ""):gsub("/+$", "")
   local key = apiKeyBox.Text:gsub("%s+", "")
+  apiKeyBox.Text = ""
   if not (url:match("^https://[%w%.%-]+:?%d*$") or url:match("^http://localhost:%d+$")) then
-    statusText.Text = "URL?"
-    return false
+    return rejected("Use your site URL only, without /api or a page path")
   end
-  if key == "" and (API_KEY == "" or url ~= SERVER_URL) then
-    statusText.Text = "Key?"
-    return false
+  if key == "" and url == SERVER_URL then key = API_KEY end
+  if #key ~= 36 or not key:match("^brk_%x+$") then
+    apiKeyBox.PlaceholderText = "Bridge key starts with brk_"
+    return rejected("Copy Bridge API Key from your website • not Arena API Key")
   end
   SERVER_URL = url
-  if key ~= "" then API_KEY = key end
-  apiKeyBox.Text = ""
-  apiKeyBox.PlaceholderText = "Saved • enter a new key to replace"
+  API_KEY = key
+  apiKeyBox.PlaceholderText = "Checking Bridge key..."
   CURRENT_MODEL = (modelBox.Text:gsub("^%s+", ""):gsub("%s+$", ""))
   if CURRENT_MODEL == "" then CURRENT_MODEL = "coding-router-preview" end
   modelBox.Text = CURRENT_MODEL
-  saveSettings()
   return true
 end
 local function connect()
@@ -554,6 +573,7 @@ local function connect()
     addBubble("notice", "Connected to Arena server. You can chat directly here now.")
     return true
   end
+  if API_KEY == "" then return false end
   setOnline(false)
   settings(false)
   addBubble("notice", "Connection failed: " .. tostring(err or data))
@@ -563,6 +583,7 @@ local function refreshModels()
   if not syncSettings() then return end
   local ok, data, err = request("/api/studio/models", {})
   if not ok then
+    if API_KEY == "" then return end
     settings(false)
     addBubble("notice", "Could not load models: " .. tostring(err or data))
     return
@@ -589,7 +610,6 @@ local function refreshModels()
       if busy then return end
       CURRENT_MODEL = model
       modelBox.Text = model
-      saveSettings()
       settings(false)
     end)
   end
@@ -622,6 +642,7 @@ local function sendMessage()
   if not ok then
     setOnline(false)
     if messageBox.Text == "" then messageBox.Text = text end
+    if API_KEY == "" then return end
     addBubble("assistant","Request failed • " .. tostring(err))
     return
   end
