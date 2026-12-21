@@ -1,7 +1,7 @@
 export function buildPluginSource(serverUrl: string, apiKey: string): string {
   const url = serverUrl.replace(/\/$/, "");
-  return `--[[
-  Arena x Roblox Studio Agent Plugin v2.0
+  return String.raw`--[[
+  Arena x Roblox Studio Agent Plugin v3.1
   Side chat assistant inside Roblox Studio.
 
   Install:
@@ -14,8 +14,11 @@ local HttpService = game:GetService("HttpService")
 local Selection = game:GetService("Selection")
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 
-local SERVER_URL = "${url}"
-local API_KEY = "${apiKey}"
+local SERVER_URL = ${JSON.stringify(url)}
+local API_KEY = ${JSON.stringify(apiKey)}
+local Editor = game:GetService("ScriptEditorService")
+local mode = "chat"
+local count = 0
 local CURRENT_MODEL = "coding-router-preview"
 local HISTORY_LIMIT = 12
 
@@ -25,7 +28,7 @@ if not pluginRef then
 end
 
 local saved = pluginRef:GetSetting("ArenaBridgeV2")
-if type(saved) == "table" then
+if SERVER_URL == "" and type(saved) == "table" then
   if saved.ServerUrl and saved.ServerUrl ~= "" then SERVER_URL = saved.ServerUrl end
   if saved.ApiKey and saved.ApiKey ~= "" then API_KEY = saved.ApiKey end
   if saved.Model and saved.Model ~= "" then CURRENT_MODEL = saved.Model end
@@ -43,8 +46,8 @@ local history = {}
 local models = { "coding-router-preview" }
 local busy = false
 
-local info = DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Right, true, false, 520, 700, 400, 480)
-local widget = pluginRef:CreateDockWidgetPluginGui("ArenaBridgeWidgetV2", info)
+local info = DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Right, true, false, 520, 700, 400, 510)
+local widget = pluginRef:CreateDockWidgetPluginGuiAsync("ArenaBridgeWidgetV2", info)
 widget.Title = "Arena Agent"
 
 local function make(className, props)
@@ -58,14 +61,14 @@ end
 local root = make("Frame", {
   Parent = widget,
   Size = UDim2.fromScale(1, 1),
-  BackgroundColor3 = Color3.fromRGB(10, 10, 10),
+  BackgroundColor3 = Color3.fromRGB(11,15,26),
   BorderSizePixel = 0,
 })
 
 local topBar = make("Frame", {
   Parent = root,
   Size = UDim2.new(1, 0, 0, 56),
-  BackgroundColor3 = Color3.fromRGB(18, 18, 18),
+  BackgroundColor3 = Color3.fromRGB(18,24,40),
   BorderSizePixel = 0,
 })
 
@@ -73,7 +76,7 @@ make("Frame", {
   Parent = topBar,
   Size = UDim2.new(1, 0, 0, 1),
   Position = UDim2.new(0, 0, 1, -1),
-  BackgroundColor3 = Color3.fromRGB(38, 38, 38),
+  BackgroundColor3 = Color3.fromRGB(49,64,112),
   BorderSizePixel = 0,
 })
 
@@ -82,7 +85,7 @@ local title = make("TextLabel", {
   Position = UDim2.new(0, 16, 0, 10),
   Size = UDim2.new(0, 220, 0, 18),
   BackgroundTransparency = 1,
-  Text = "Arena Agent",
+  Text = "ARENA   /   STUDIO",
   TextColor3 = Color3.fromRGB(245, 245, 245),
   Font = Enum.Font.GothamBold,
   TextSize = 18,
@@ -92,10 +95,10 @@ local title = make("TextLabel", {
 local sub = make("TextLabel", {
   Parent = topBar,
   Position = UDim2.new(0, 16, 0, 30),
-  Size = UDim2.new(0, 260, 0, 16),
+  Size = UDim2.new(0, 218, 0, 16),
   BackgroundTransparency = 1,
-  Text = "Chat inside Studio • direct script control",
-  TextColor3 = Color3.fromRGB(130, 130, 130),
+  Text = "Z3tr    •    Studio assistant    /    3.1",
+  TextColor3 = Color3.fromRGB(140,196,208),
   Font = Enum.Font.Gotham,
   TextSize = 11,
   TextXAlignment = Enum.TextXAlignment.Left,
@@ -103,7 +106,7 @@ local sub = make("TextLabel", {
 
 local statusDot = make("Frame", {
   Parent = topBar,
-  Position = UDim2.new(1, -110, 0, 18),
+  Position = UDim2.new(1, -120, 0, 18),
   Size = UDim2.fromOffset(8, 8),
   BackgroundColor3 = Color3.fromRGB(239, 68, 68),
   BorderSizePixel = 0,
@@ -112,8 +115,8 @@ make("UICorner", { Parent = statusDot, CornerRadius = UDim.new(1, 0) })
 
 local statusText = make("TextLabel", {
   Parent = topBar,
-  Position = UDim2.new(1, -96, 0, 12),
-  Size = UDim2.new(0, 84, 0, 20),
+  Position = UDim2.new(1, -106, 0, 12),
+  Size = UDim2.new(0, 60, 0, 20),
   BackgroundTransparency = 1,
   Text = "Offline",
   TextColor3 = Color3.fromRGB(160, 160, 160),
@@ -126,7 +129,7 @@ local settingsBtn = make("TextButton", {
   Parent = topBar,
   Position = UDim2.new(1, -44, 0, 12),
   Size = UDim2.fromOffset(28, 28),
-  BackgroundColor3 = Color3.fromRGB(24, 24, 24),
+  BackgroundColor3 = Color3.fromRGB(36,45,69),
   BorderSizePixel = 0,
   Text = "⚙",
   TextColor3 = Color3.fromRGB(220, 220, 220),
@@ -139,7 +142,7 @@ local settingsPanel = make("Frame", {
   Parent = root,
   Position = UDim2.new(0, 12, 0, 68),
   Size = UDim2.new(1, -24, 0, 0),
-  BackgroundColor3 = Color3.fromRGB(18, 18, 18),
+  BackgroundColor3 = Color3.fromRGB(18,24,40),
   BorderSizePixel = 0,
   Visible = false,
   AutomaticSize = Enum.AutomaticSize.Y,
@@ -171,7 +174,7 @@ local function settingRow(labelText, defaultValue)
     Parent = container,
     Position = UDim2.new(0, 0, 0, 22),
     Size = UDim2.new(1, 0, 0, 30),
-    BackgroundColor3 = Color3.fromRGB(28, 28, 28),
+    BackgroundColor3 = Color3.fromRGB(29,38,58),
     BorderSizePixel = 0,
     Text = defaultValue,
     TextColor3 = Color3.fromRGB(235, 235, 235),
@@ -186,7 +189,8 @@ local function settingRow(labelText, defaultValue)
 end
 
 local serverBox = settingRow("Server URL", SERVER_URL)
-local apiKeyBox = settingRow("Bridge API Key", API_KEY)
+local apiKeyBox = settingRow("Bridge API Key", "")
+apiKeyBox.PlaceholderText = API_KEY ~= "" and "Saved • enter a new key to replace" or "Paste Bridge key"
 local modelBox = settingRow("Current Model", CURRENT_MODEL)
 
 local modelActions = make("Frame", {
@@ -199,7 +203,7 @@ local refreshModelsBtn = make("TextButton", {
   Parent = modelActions,
   Position = UDim2.new(0, 0, 0, 0),
   Size = UDim2.new(0, 130, 1, 0),
-  BackgroundColor3 = Color3.fromRGB(34, 34, 34),
+  BackgroundColor3 = Color3.fromRGB(51,65,98),
   BorderSizePixel = 0,
   Text = "Refresh Models",
   TextColor3 = Color3.fromRGB(240, 240, 240),
@@ -212,7 +216,7 @@ local connectBtn = make("TextButton", {
   Parent = modelActions,
   Position = UDim2.new(1, -120, 0, 0),
   Size = UDim2.new(0, 120, 1, 0),
-  BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+  BackgroundColor3 = Color3.fromRGB(105, 232, 204),
   BorderSizePixel = 0,
   Text = "Connect",
   TextColor3 = Color3.fromRGB(0, 0, 0),
@@ -224,7 +228,7 @@ make("UICorner", { Parent = connectBtn, CornerRadius = UDim.new(0, 10) })
 local modelsFrame = make("ScrollingFrame", {
   Parent = settingsPanel,
   Size = UDim2.new(1, 0, 0, 140),
-  BackgroundColor3 = Color3.fromRGB(14, 14, 14),
+  BackgroundColor3 = Color3.fromRGB(13,19,31),
   BorderSizePixel = 0,
   ScrollBarThickness = 4,
   CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -235,8 +239,8 @@ make("UIPadding", { Parent = modelsFrame, PaddingTop = UDim.new(0, 8), PaddingBo
 
 local chatFrame = make("ScrollingFrame", {
   Parent = root,
-  Position = UDim2.new(0, 12, 0, 68),
-  Size = UDim2.new(1, -24, 1, -170),
+  Position = UDim2.new(0, 12, 0, 106),
+  Size = UDim2.new(1, -24, 1, -260),
   BackgroundTransparency = 1,
   BorderSizePixel = 0,
   ScrollBarThickness = 4,
@@ -247,9 +251,9 @@ make("UIPadding", { Parent = chatFrame, PaddingTop = UDim.new(0, 4), PaddingBott
 
 local composer = make("Frame", {
   Parent = root,
-  Position = UDim2.new(0, 12, 1, -92),
+  Position = UDim2.new(0, 12, 1, -110),
   Size = UDim2.new(1, -24, 0, 80),
-  BackgroundColor3 = Color3.fromRGB(23, 23, 23),
+  BackgroundColor3 = Color3.fromRGB(25,34,53),
   BorderSizePixel = 0,
 })
 make("UICorner", { Parent = composer, CornerRadius = UDim.new(0, 22) })
@@ -276,7 +280,7 @@ local sendBtn = make("TextButton", {
   Parent = composer,
   Position = UDim2.new(1, -54, 0.5, -18),
   Size = UDim2.fromOffset(36, 36),
-  BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+  BackgroundColor3 = Color3.fromRGB(105, 232, 204),
   BorderSizePixel = 0,
   Text = "→",
   TextColor3 = Color3.fromRGB(0, 0, 0),
@@ -290,12 +294,79 @@ local footer = make("TextLabel", {
   Position = UDim2.new(0, 0, 1, -16),
   Size = UDim2.new(1, 0, 0, 12),
   BackgroundTransparency = 1,
-  Text = "Made with love & precision by Z3tr",
-  TextColor3 = Color3.fromRGB(80, 80, 80),
+  Text = "Z3tr    •    0 / 10,000",
+  TextColor3 = Color3.fromRGB(145,162,186),
   Font = Enum.Font.GothamBold,
   TextSize = 9,
 })
 
+
+local accent = Color3.fromRGB(105, 232, 204)
+local panel = Color3.fromRGB(32, 40, 59)
+local tabs = make("Frame",{Parent=root, BackgroundTransparency=1, Position=UDim2.fromOffset(12,65), Size=UDim2.new(1,-24,0,32)})
+local shortcuts = tabs:Clone()
+shortcuts.Position = UDim2.new(0,12,1,-148)
+shortcuts.Parent = root
+local function chip(parent, label, index)
+  local button = make("TextButton", {
+    Parent=parent, Text=label, Font=Enum.Font.GothamMedium, TextSize=13,
+    Position=UDim2.fromScale(index/3,0), Size=UDim2.new(1/3,-5,1,0),
+    BackgroundColor3=panel, TextColor3=Color3.fromRGB(213,225,249),
+  })
+  make("UICorner",{Parent=button, CornerRadius=UDim.new(0,9)})
+  return button
+end
+local chatTab = chip(tabs,"Chat",0)
+local agentTab = chip(tabs,"Agent",1)
+local reset = chip(tabs,"New chat",2)
+local function switch(nextMode)
+  if busy then return end
+  mode = nextMode
+  for _,b in ipairs({chatTab,agentTab}) do
+    local active = (b == chatTab) == (mode == "chat")
+    b.BackgroundColor3 = active and accent or panel
+    b.TextColor3 = active and Color3.fromRGB(10,21,34) or Color3.fromRGB(213,225,249)
+  end
+  messageBox.PlaceholderText = mode == "chat" and "Ask a question without editing..." or "Describe changes to apply automatically..."
+end
+chatTab.Activated:Connect(function() switch("chat") end)
+agentTab.Activated:Connect(function() switch("agent") end)
+switch(mode)
+for i, item in ipairs({{"Build UI","Build a responsive Roblox UI for "},{"Fix script","Find and fix the bug in this Luau code: "},{"Refactor","Refactor this Luau code while preserving behavior: "}}) do
+  chip(shortcuts,item[1],i-1).Activated:Connect(function()
+    if busy then return end
+    messageBox.Text = item[2] .. messageBox.Text
+    messageBox:CaptureFocus()
+    messageBox.CursorPosition = #messageBox.Text + 1
+  end)
+end
+local theme = chip(topBar,"◐",0)
+theme.Size = UDim2.fromOffset(28,28)
+theme.Position = UDim2.new(1,-159,0,12)
+local function paint(ocean)
+  root.BackgroundColor3 = ocean and Color3.fromRGB(8,30,41) or Color3.fromRGB(11,15,26)
+  topBar.BackgroundColor3 = ocean and Color3.fromRGB(13,49,62) or Color3.fromRGB(18,24,40)
+  composer.BackgroundColor3 = ocean and Color3.fromRGB(19,62,78) or Color3.fromRGB(25,34,53)
+  settingsPanel.BackgroundColor3 = topBar.BackgroundColor3
+  accent = ocean and Color3.fromRGB(123,204,255) or Color3.fromRGB(105,232,204)
+  sendBtn.BackgroundColor3 = accent
+  connectBtn.BackgroundColor3 = accent
+  switch(mode)
+end
+local ocean = pluginRef:GetSetting("ArenaOcean") == true
+paint(ocean)
+theme.Activated:Connect(function()
+  if busy then return end
+  ocean = not ocean
+  paint(ocean)
+  pluginRef:SetSetting("ArenaOcean",ocean)
+end)
+local function settings(show)
+  settingsPanel.Visible = show
+  settingsBtn.Text = show and "×" or "⚙"
+  for _,v in ipairs({chatFrame,composer,tabs,shortcuts}) do v.Visible = not show end
+end
+settingsBtn.Activated:Connect(function() if not busy then settings(not settingsPanel.Visible) end end)
 local function setOnline(isOnline)
   statusDot.BackgroundColor3 = isOnline and Color3.fromRGB(34, 197, 94) or Color3.fromRGB(239, 68, 68)
   statusText.Text = isOnline and "Online" or "Offline"
@@ -315,11 +386,14 @@ local function request(path, body)
     return HttpService:RequestAsync(payload)
   end)
   if not ok then return false, nil, tostring(result) end
-  if not result.Success then return false, result.Body, tostring(result.StatusCode) end
+  if not result.Success then
+    return false,nil,result.StatusCode == 401 and "Check your Bridge key" or "HTTP " .. tostring(result.StatusCode)
+  end
   local decoded, data = pcall(function()
     return HttpService:JSONDecode(result.Body)
   end)
   if not decoded then return false, nil, "Invalid JSON response" end
+  if type(data) ~= "table" or data.ok ~= true then return false,nil,"Unexpected server response" end
   return true, data, nil
 end
 
@@ -341,61 +415,47 @@ local function selectionPayload()
   return out
 end
 
-local function resolveContainer(name)
+local function resolveContainer(name, selected)
   if name == "ServerScriptService" then return game:GetService("ServerScriptService") end
   if name == "StarterPlayerScripts" then
     local starterPlayer = game:GetService("StarterPlayer")
-    return starterPlayer:FindFirstChild("StarterPlayerScripts") or starterPlayer
+    return starterPlayer:FindFirstChild("StarterPlayerScripts")
   end
   if name == "StarterGui" then return game:GetService("StarterGui") end
   if name == "ReplicatedStorage" then return game:GetService("ReplicatedStorage") end
   if name == "ServerStorage" then return game:GetService("ServerStorage") end
   if name == "Workspace" then return workspace end
   if name == "Selection" then
-    local selected = Selection:Get()
+
     if selected[1] then return selected[1] end
   end
-  return game:GetService("ServerScriptService")
 end
 
-local function applyOperation(op)
-  local action = op.action or "upsert"
-  if action == "replaceSelection" then
-    local selected = Selection:Get()
-    local target = selected[1]
-    if target and target:IsA("LuaSourceContainer") then
-      ChangeHistoryService:SetWaypoint("Arena Agent: before replace")
-      target.Source = op.code or ""
-      return true, "Updated selected script: " .. target:GetFullName()
+local function applyOperation(op, selected)
+  assert(type(op.code) == "string" and op.code:match("%S"), "Skipped empty source")
+  local target
+  if op.action == "replaceSelection" then
+    target = selected[1]
+    assert(target and target:IsDescendantOf(game) and target:IsA("LuaSourceContainer"), "Select a script first")
+  else
+    assert(op.action == "upsert" or op.action == nil, "Unsupported action")
+    local parent = resolveContainer(op.container, selected)
+    assert(parent and parent:IsDescendantOf(game), "Missing destination")
+    assert(type(op.scriptName)=="string" and op.scriptName:match("%S"), "Missing script name")
+    local kind = op.scriptType
+    assert(kind=="LocalScript" or kind=="ModuleScript" or kind=="Script", "Invalid script type")
+    target = parent:FindFirstChild(op.scriptName)
+    if not target then
+      target = Instance.new(kind)
+      target.Name = op.scriptName
+      target.Source = op.code
+      target.Parent = parent
+      return "Created  " .. target:GetFullName()
     end
-    return false, "Select a script first to use replaceSelection."
+    assert(target.ClassName == kind, "Name conflict at " .. target:GetFullName())
   end
-
-  local parent = resolveContainer(op.container or "ServerScriptService")
-  if not parent then
-    return false, "Container not found: " .. tostring(op.container)
-  end
-
-  local existing = parent:FindFirstChild(op.scriptName or "BridgeScript")
-  if existing and existing:IsA("LuaSourceContainer") then
-    ChangeHistoryService:SetWaypoint("Arena Agent: before update")
-    existing.Source = op.code or ""
-    Selection:Set({ existing })
-    return true, "Updated " .. existing:GetFullName()
-  end
-
-  local className = op.scriptType or "Script"
-  if className ~= "LocalScript" and className ~= "ModuleScript" then
-    className = "Script"
-  end
-
-  ChangeHistoryService:SetWaypoint("Arena Agent: before create")
-  local scriptInstance = Instance.new(className)
-  scriptInstance.Name = op.scriptName or "BridgeScript"
-  scriptInstance.Source = op.code or ""
-  scriptInstance.Parent = parent
-  Selection:Set({ scriptInstance })
-  return true, "Created " .. scriptInstance:GetFullName()
+  Editor:UpdateSourceAsync(target, function() return op.code end)
+  return "Updated  " .. target:GetFullName()
 end
 
 local function updateCanvas()
@@ -406,6 +466,7 @@ local function updateCanvas()
   end)
 end
 
+local visibleMessages = {}
 local function addBubble(role, text)
   local wrapper = make("Frame", {
     Parent = chatFrame,
@@ -414,14 +475,16 @@ local function addBubble(role, text)
     AutomaticSize = Enum.AutomaticSize.Y,
   })
 
+  table.insert(visibleMessages,wrapper)
+  if #visibleMessages > 120 then table.remove(visibleMessages,1):Destroy() end
   local bubble = make("Frame", {
     Parent = wrapper,
     Position = role == "user" and UDim2.new(0.28, 0, 0, 0) or UDim2.new(0, 0, 0, 0),
     Size = UDim2.new(role == "user" and 0.72 or 0.84, 0, 0, 0),
     AutomaticSize = Enum.AutomaticSize.Y,
-    BackgroundColor3 = role == "user" and Color3.fromRGB(38, 38, 38) or Color3.fromRGB(16, 16, 16),
+    BackgroundColor3 = role == "user" and Color3.fromRGB(49,64,112) or Color3.fromRGB(24,32,50),
     BorderSizePixel = role == "user" and 0 or 1,
-    BorderColor3 = Color3.fromRGB(38, 38, 38),
+    BorderColor3 = Color3.fromRGB(49,64,112),
   })
   make("UICorner", { Parent = bubble, CornerRadius = UDim.new(0, 18) })
   make("UIPadding", { Parent = bubble, PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) })
@@ -440,9 +503,13 @@ local function addBubble(role, text)
     TextColor3 = role == "user" and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(224, 224, 224),
   })
 
-  table.insert(history, { role = role, content = text })
-  while #history > HISTORY_LIMIT do
-    table.remove(history, 1)
+  if role ~= "notice" then
+    count += 1
+    footer.Text = "Z3tr    •    " .. tostring(count) .. " / 10,000"
+    table.insert(history, { role = role, content = text })
+    while #history > HISTORY_LIMIT do
+      table.remove(history, 1)
+    end
   end
   updateCanvas()
 end
@@ -451,40 +518,55 @@ local function setBusy(state)
   busy = state
   sendBtn.Active = not state
   sendBtn.AutoButtonColor = not state
-  sendBtn.BackgroundColor3 = state and Color3.fromRGB(110, 110, 110) or Color3.fromRGB(255, 255, 255)
+  sendBtn.BackgroundColor3 = state and Color3.fromRGB(110, 110, 110) or accent
   sendBtn.Text = state and "…" or "→"
 end
 
+
 local function syncSettings()
-  SERVER_URL = (serverBox.Text:gsub("%s+", ""):gsub("/+$", ""))
-  API_KEY = (apiKeyBox.Text:gsub("%s+", ""))
+  local url = serverBox.Text:gsub("%s+", ""):gsub("/+$", "")
+  local key = apiKeyBox.Text:gsub("%s+", "")
+  if not (url:match("^https://[%w%.%-]+:?%d*$") or url:match("^http://localhost:%d+$")) then
+    statusText.Text = "URL?"
+    return false
+  end
+  if key == "" and (API_KEY == "" or url ~= SERVER_URL) then
+    statusText.Text = "Key?"
+    return false
+  end
+  SERVER_URL = url
+  if key ~= "" then API_KEY = key end
+  apiKeyBox.Text = ""
+  apiKeyBox.PlaceholderText = "Saved • enter a new key to replace"
   CURRENT_MODEL = (modelBox.Text:gsub("^%s+", ""):gsub("%s+$", ""))
   if CURRENT_MODEL == "" then CURRENT_MODEL = "coding-router-preview" end
   modelBox.Text = CURRENT_MODEL
   saveSettings()
+  return true
 end
-
 local function connect()
-  syncSettings()
+  if not syncSettings() then settings(true) return false end
   local ok, data, err = request("/api/studio/hello", {
     placeId = tostring(game.PlaceId),
     placeName = tostring(game.Name),
   })
   if ok then
     setOnline(true)
-    addBubble("assistant", "Connected to Arena server. You can chat directly here now.")
+    settings(false)
+    addBubble("notice", "Connected to Arena server. You can chat directly here now.")
     return true
   end
   setOnline(false)
-  addBubble("assistant", "Connection failed: " .. tostring(err or data))
+  settings(false)
+  addBubble("notice", "Connection failed: " .. tostring(err or data))
   return false
 end
-
 local function refreshModels()
-  syncSettings()
+  if not syncSettings() then return end
   local ok, data, err = request("/api/studio/models", {})
   if not ok then
-    addBubble("assistant", "Could not load models: " .. tostring(err or data))
+    settings(false)
+    addBubble("notice", "Could not load models: " .. tostring(err or data))
     return
   end
 
@@ -497,7 +579,7 @@ local function refreshModels()
     local btn = make("TextButton", {
       Parent = modelsFrame,
       Size = UDim2.new(1, 0, 0, 30),
-      BackgroundColor3 = model == CURRENT_MODEL and Color3.fromRGB(37, 99, 235) or Color3.fromRGB(24, 24, 24),
+      BackgroundColor3 = model == CURRENT_MODEL and Color3.fromRGB(37, 99, 235) or Color3.fromRGB(36,45,69),
       BorderSizePixel = 0,
       Text = model,
       TextColor3 = Color3.fromRGB(245, 245, 245),
@@ -506,85 +588,76 @@ local function refreshModels()
     })
     make("UICorner", { Parent = btn, CornerRadius = UDim.new(0, 10) })
     btn.Activated:Connect(function()
+      if busy then return end
       CURRENT_MODEL = model
       modelBox.Text = model
       saveSettings()
-      refreshModels()
+      settings(false)
     end)
   end
   updateCanvas()
 end
-
-local function sendMessage()
+local function guarded(fn)
   if busy then return end
+  setBusy(true)
+  local ok, err = pcall(fn)
+  setBusy(false)
+  if not ok then
+    settings(false)
+    addBubble("notice", "Arena • " .. tostring(err))
+  end
+end
+local function sendMessage()
   local text = messageBox.Text:gsub("^%s+", ""):gsub("%s+$", "")
   if text == "" then return end
-
-  syncSettings()
+  if count > 9998 then addBubble("notice","Start a new chat to continue.") return end
+  if not syncSettings() then settings(true) return end
+  local selected = Selection:Get()
+  local previous = table.clone(history)
   messageBox.Text = ""
   addBubble("user", text)
-  setBusy(true)
-
   local ok, data, err = request("/api/studio/chat", {
-    message = text,
-    model = CURRENT_MODEL,
-    mode = "agent",
-    history = history,
-    context = {
-      placeId = tostring(game.PlaceId),
-      placeName = tostring(game.Name),
-      selection = selectionPayload(),
-    },
+    message = mode == "chat" and ("Explain only. Include the answer in assistantMessage and return no operations. " .. text) or text,
+    model = CURRENT_MODEL, mode = mode, history = previous,
+    context = {placeId=tostring(game.PlaceId),placeName=game.Name,selection=selectionPayload()},
   })
-
   if not ok then
-    setBusy(false)
-    addBubble("assistant", "Agent error: " .. tostring(err or data))
+    setOnline(false)
+    if messageBox.Text == "" then messageBox.Text = text end
+    addBubble("assistant","Request failed • " .. tostring(err))
     return
   end
-
   setOnline(true)
-
-  local operations = data.operations or {}
-  local applied = 0
-  local failures = {}
-
-  for _, op in ipairs(operations) do
-    local success, resultText = applyOperation(op)
-    if success then
-      applied += 1
-    else
-      table.insert(failures, resultText)
+  local response = tostring(data.assistantMessage or "Done.")
+  local ops = mode == "agent" and data.operations or {}
+  if type(ops) == "table" and #ops > 0 then
+    local recording = ChangeHistoryService:TryBeginRecording("ArenaBatch", "Arena • Apply scripts")
+    assert(recording, "Studio is busy or in Play mode. No edits applied.")
+    local applied, report = 0, {}
+    for _,op in ipairs(ops) do
+      local success, detail = pcall(applyOperation, op, selected)
+      if success then applied += 1 end
+      table.insert(report, (success and "✓  " or "×  ") .. tostring(detail))
     end
+    ChangeHistoryService:FinishRecording(recording, Enum.FinishRecordingOperation.Commit)
+    response ..= "\n\nApplied " .. applied .. " / " .. #ops .. "\n" .. table.concat(report,"\n")
   end
-
-  local responseText = data.assistantMessage or "Done."
-  if applied > 0 then
-    responseText = responseText .. "\n\nUpdated scripts: " .. tostring(applied)
-  end
-  if #failures > 0 then
-    responseText = responseText .. "\n\nIssues:\n- " .. table.concat(failures, "\n- ")
-  end
-
-  addBubble("assistant", responseText)
-  setBusy(false)
+  addBubble("assistant",response)
 end
-
-settingsBtn.Activated:Connect(function()
-  settingsPanel.Visible = not settingsPanel.Visible
-  chatFrame.Position = settingsPanel.Visible and UDim2.new(0, 12, 0, 260) or UDim2.new(0, 12, 0, 68)
-  chatFrame.Size = settingsPanel.Visible and UDim2.new(1, -24, 1, -362) or UDim2.new(1, -24, 1, -170)
+reset.Activated:Connect(function()
+  if busy then return end
+  history = {}
+  visibleMessages = {}
+  count = 0
+  footer.Text = "Z3tr    •    0 / 10,000"
+  for _,v in ipairs(chatFrame:GetChildren()) do
+    if v:IsA("Frame") then v:Destroy() end
+  end
   updateCanvas()
 end)
-
-connectBtn.Activated:Connect(connect)
-refreshModelsBtn.Activated:Connect(refreshModels)
-sendBtn.Activated:Connect(sendMessage)
-messageBox.FocusLost:Connect(function(enterPressed)
-  if enterPressed then
-    sendMessage()
-  end
-end)
+connectBtn.Activated:Connect(function() guarded(function() if connect() then refreshModels() end end) end)
+refreshModelsBtn.Activated:Connect(function() guarded(refreshModels) end)
+sendBtn.Activated:Connect(function() guarded(sendMessage) end)
 
 local toolbar = pluginRef:CreateToolbar("Arena Bridge")
 local toggleBtn = toolbar:CreateButton("Arena Bridge", "Open Arena Agent", "rbxasset://textures/ui/GuiImagePlaceholder.png")
@@ -592,13 +665,11 @@ toggleBtn.ClickableWhenViewportHidden = true
 toggleBtn.Click:Connect(function()
   widget.Enabled = not widget.Enabled
 end)
-
-pluginRef.Unloading:Connect(function()
-  saveSettings()
-end)
-
-addBubble("assistant", "Arena Agent is ready inside Studio. Connect, choose a model, then ask me to build directly in your place.")
-connect()
-refreshModels()
+addBubble("notice","Welcome to Arena  /  Z3tr\nChat answers questions. Agent writes scripts automatically. Paste code for Fix or Refactor.")
+if SERVER_URL ~= "" and API_KEY ~= "" then
+  guarded(function() if connect() then refreshModels() end end)
+else
+  settings(true)
+end
 `;
 }

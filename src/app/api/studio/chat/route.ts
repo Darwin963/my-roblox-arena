@@ -68,6 +68,11 @@ export async function POST(req: Request) {
     history: dedupedHistory,
   });
 
+  const chatOnly = body?.mode === "chat";
+  if (chatOnly) {
+    messages[0].content = "Answer in the user's language. Return JSON with assistantMessage containing the full answer and operations set to []. You cannot modify Studio in Chat mode.";
+  }
+
   try {
     const raw = await completeChat(user.arenaApiKey, model, messages, {
       temperature: 0.2,
@@ -81,8 +86,8 @@ export async function POST(req: Request) {
       ok: true,
       model,
       assistantMessage: payload.assistantMessage,
-      operations: payload.operations,
-      appliedCount: payload.operations.length,
+      operations: chatOnly ? [] : payload.operations,
+      appliedCount: chatOnly ? 0 : payload.operations.length,
     });
   } catch (error) {
     const messageText = error instanceof Error ? error.message : "Unknown AI error";

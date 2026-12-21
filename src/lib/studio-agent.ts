@@ -111,39 +111,33 @@ export function extractJsonObject(raw: string) {
 }
 
 export function normalizeAgentPayload(payload: AgentPayload): AgentPayload {
-  const ops = Array.isArray(payload.operations) ? payload.operations : [];
-
+  const raw = Array.isArray(payload?.operations) ? payload.operations : [];
+  const destinations = [
+    "ServerScriptService", "StarterPlayerScripts", "StarterGui",
+    "ReplicatedStorage", "ServerStorage", "Workspace", "Selection",
+  ];
+  const operations: AgentOperation[] = [];
+  for (const op of raw) {
+    if (!op || typeof op.code !== "string" || !op.code.trim()) continue;
+    const action = op.action ?? "upsert";
+    if (action !== "upsert" && action !== "replaceSelection") continue;
+    const scriptName = typeof op.scriptName === "string" ? op.scriptName.trim() : "";
+    if (action === "upsert" && (!scriptName || !destinations.includes(op.container) ||
+        !["Script", "LocalScript", "ModuleScript"].includes(op.scriptType))) continue;
+    operations.push({
+      action,
+      scriptName: scriptName || "Selection",
+      scriptType: action === "replaceSelection" ? "Script" : op.scriptType,
+      container: action === "replaceSelection" ? "Selection" : op.container,
+      code: op.code.trim(),
+      summary: typeof op.summary === "string" ? op.summary.trim() : "",
+    });
+  }
+  const skipped = raw.length - operations.length;
+  const reply = typeof payload?.assistantMessage === "string" ? payload.assistantMessage.trim() : "";
+  const fallback = operations.length ? `Prepared ${operations.length} Studio updates.` : "No changes prepared.";
   return {
-    assistantMessage:
-      typeof payload.assistantMessage === "string" && payload.assistantMessage.trim()
-        ? payload.assistantMessage.trim()
-        : ops.length > 0
-          ? `Prepared ${ops.length} Studio update${ops.length > 1 ? "s" : ""}.`
-          : "Done.",
-    operations: ops
-      .filter((op) => op && typeof op.code === "string" && typeof op.scriptName === "string")
-      .map((op) => ({
-        action:
-          op.action === "replaceSelection" || op.action === "run" ? op.action : "upsert",
-        scriptName: op.scriptName.trim() || "BridgeScript",
-        scriptType:
-          op.scriptType === "LocalScript" || op.scriptType === "ModuleScript"
-            ? op.scriptType
-            : "Script",
-        container:
-          [
-            "ServerScriptService",
-            "StarterPlayerScripts",
-            "StarterGui",
-            "ReplicatedStorage",
-            "ServerStorage",
-            "Workspace",
-            "Selection",
-          ].includes(op.container)
-            ? op.container
-            : "ServerScriptService",
-        code: op.code.trim(),
-        summary: typeof op.summary === "string" ? op.summary.trim() : "",
-      })),
+    assistantMessage: (reply || fallback) + (skipped ? `\nSkipped ${skipped} invalid operations.` : ""),
+    operations,
   };
 }
